@@ -73,4 +73,35 @@ export interface FilterState {
   dateTo: string;
 }
 
-export type AppTab = 'dashboard' | 'register' | 'ledger' | 'excel' | 'settings';
+export type MonthCode =
+  | '01'
+  | '02'
+  | '03'
+  | '04'
+  | '05'
+  | '06'
+  | '07'
+  | '08'
+  | '09'
+  | '10'
+  | '11'
+  | '12';
+
+export interface MonthlyPaymentItem {
+  id: string;
+  userId: string;
+  year: number;
+  description: string;
+  monthlyAmount: number;
+  paidMonths: MonthCode[];
+  sortOrder: number;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export type MonthlyPaymentInput = Omit<
+  MonthlyPaymentItem,
+  'id' | 'userId' | 'createdAt' | 'updatedAt'
+>;
+
+export type AppTab = 'dashboard' | 'register' | 'ledger' | 'monthly' | 'excel' | 'settings';

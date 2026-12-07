@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import {
   BarChart3,
+  CalendarCheck,
   FileSpreadsheet,
   ListOrdered,
   LogOut,
@@ -15,6 +16,7 @@ import { AuthGate } from './components/AuthGate';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ExcelPanel } from './components/ExcelPanel';
 import { FilterBar } from './components/FilterBar';
+import { MonthlyPaymentsPanel } from './components/MonthlyPaymentsPanel';
 import { MovementsLedger } from './components/MovementsLedger';
 import { SettingsPanel } from './components/SettingsPanel';
 import { TransactionForm } from './components/TransactionForm';
@@ -28,13 +30,19 @@ import { auth } from './lib/firebase';
 import {
   batchImportTransactions,
   createCustomField,
+  createMonthlyPaymentItem,
   createTransaction,
   deleteCustomField,
+  deleteMonthlyPaymentItem,
   deleteTransaction,
   ensureUserBootstrap,
+  seedDefaultMonthlyPayments,
   subscribeCustomFields,
+  subscribeMonthlyPayments,
   subscribePreferences,
   subscribeTransactions,
+  toggleMonthlyPaymentMonth,
+  updateMonthlyPaymentItem,
   updateTransaction,
   updateUserPreferences,
 } from './services/ledgerService';
@@ -42,6 +50,7 @@ import type {
   AppTab,
   CustomFieldDef,
   FilterState,
+  MonthlyPaymentItem,
   Transaction,
   TransactionInput,
   UserPreferences,
@@ -74,6 +83,7 @@ function LibroProWorkspace() {
   const [activeTab, setActiveTab] = useState<AppTab>('dashboard');
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [customFields, setCustomFields] = useState<CustomFieldDef[]>([]);
+  const [monthlyItems, setMonthlyItems] = useState<MonthlyPaymentItem[]>([]);
   const [preferences, setPreferences] = useState<UserPreferences>({
     userId: '',
     currency: 'COP',
@@ -116,6 +126,7 @@ function LibroProWorkspace() {
     if (!user) {
       setTransactions([]);
       setCustomFields([]);
+      setMonthlyItems([]);
       setDataLoading(false);
       return;
     }
@@ -124,6 +135,7 @@ function LibroProWorkspace() {
     let unsubTx: (() => void) | undefined;
     let unsubPrefs: (() => void) | undefined;
     let unsubFields: (() => void) | undefined;
+    let unsubMonthly: (() => void) | undefined;
 
     setDataLoading(true);
 
@@ -140,6 +152,9 @@ function LibroProWorkspace() {
         unsubFields = subscribeCustomFields(user.uid, (fields) => {
           setCustomFields(fields);
         });
+        unsubMonthly = subscribeMonthlyPayments(user.uid, (list) => {
+          setMonthlyItems(list);
+        });
       })
       .catch((err) => {
         if (!cancelled) {
@@ -152,6 +167,7 @@ function LibroProWorkspace() {
       if (unsubTx) unsubTx();
       if (unsubPrefs) unsubPrefs();
       if (unsubFields) unsubFields();
+      if (unsubMonthly) unsubMonthly();
     };
   }, [user]);
 
@@ -208,6 +224,7 @@ function LibroProWorkspace() {
     { id: 'dashboard', label: 'Estadísticas', shortLabel: 'Resumen', icon: BarChart3 },
     { id: 'register', label: 'Registrar', shortLabel: 'Registrar', icon: PlusCircle },
     { id: 'ledger', label: 'Movimientos', shortLabel: 'Movs', icon: ListOrdered },
+    { id: 'monthly', label: 'Pagos Mensuales', shortLabel: 'Pagos', icon: CalendarCheck },
     { id: 'excel', label: 'Libro Excel', shortLabel: 'Excel', icon: FileSpreadsheet },
     { id: 'settings', label: 'Campos y Categorías', shortLabel: 'Ajustes', icon: SlidersHorizontal },
   ];
@@ -216,6 +233,7 @@ function LibroProWorkspace() {
     dashboard: 'Estadísticas y Tablero (COP)',
     register: editingTx ? 'Editar Movimiento' : 'Registrar Entrada / Salida',
     ledger: 'Historial de Movimientos',
+    monthly: 'Control de Pagos Mensuales',
     excel: 'Registro General en Excel',
     settings: 'Campos Personalizados y Categorías',
   };
@@ -381,6 +399,20 @@ function LibroProWorkspace() {
             />
           )}
 
+          {activeTab === 'monthly' && (
+            <MonthlyPaymentsPanel
+              items={monthlyItems}
+              loading={dataLoading}
+              onCreateItem={async (input) => {
+                await createMonthlyPaymentItem(user.uid, input);
+              }}
+              onUpdateItem={(itemId, input) => updateMonthlyPaymentItem(user.uid, itemId, input)}
+              onToggleMonth={(item, monthCode) => toggleMonthlyPaymentMonth(user.uid, item, monthCode)}
+              onDeleteItem={(itemId) => deleteMonthlyPaymentItem(user.uid, itemId)}
+              onSeedTemplate={(year) => seedDefaultMonthlyPayments(user.uid, year)}
+            />
+          )}
+
           {activeTab === 'excel' && (
             <ExcelPanel
               allTransactions={transactions}
@@ -409,7 +441,7 @@ function LibroProWorkspace() {
         aria-label="Navegación principal móvil"
         className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 pb-safe"
       >
-        <div className="grid grid-cols-5 h-14 items-center">
+        <div className="grid grid-cols-6 h-14 items-center">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
@@ -428,7 +460,7 @@ function LibroProWorkspace() {
                 }`}
               >
                 <Icon className={`w-5 h-5 ${active ? 'stroke-[2.25]' : 'stroke-[1.75]'}`} />
-                <span className="text-[10px] leading-none tracking-tight">{item.shortLabel}</span>
+                <span className="text-[10px] leading-none tracking-tight whitespace-nowrap">{item.shortLabel}</span>
               </button>
             );
           })}

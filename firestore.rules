@@ -129,6 +129,25 @@ service cloud.firestore {
         && data.updatedAt is timestamp && data.updatedAt == request.time;
     }
 
+    function isValidMonthlyPaymentItem(data, userId) {
+      return data.keys().hasAll([
+          'userId', 'year', 'description', 'monthlyAmount', 'paidMonths', 'sortOrder', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'year', 'description', 'monthlyAmount', 'paidMonths', 'sortOrder', 'createdAt', 'updatedAt'
+        ])
+        && data.userId is string && data.userId == userId && isValidId(data.userId)
+        && data.year is int && data.year >= 2020 && data.year <= 2100
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 120
+        && (data.monthlyAmount is int || data.monthlyAmount is float) && data.monthlyAmount >= 0 && data.monthlyAmount <= 1000000000
+        && data.paidMonths is list
+        && data.paidMonths.size() <= 12
+        && data.paidMonths.hasOnly(['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'])
+        && data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 10000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
     // -------------------------------------------------------------------------
     // Collection Rules
     // -------------------------------------------------------------------------
@@ -215,6 +234,29 @@ service cloud.firestore {
             || incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
           );
         allow delete: if isOwner(userId) && isValidId(transactionId);
+      }
+
+      match /monthlyPayments/{itemId} {
+        allow get: if isOwner(userId) && isValidId(itemId);
+        allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(itemId)
+          && isValidMonthlyPaymentItem(incoming(), userId)
+          && incoming().createdAt == request.time
+          && parentUserExists(userId);
+        allow update: if isOwner(userId)
+          && isValidId(itemId)
+          && isValidMonthlyPaymentItem(incoming(), userId)
+          && parentUserExists(userId)
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['paidMonths', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly([
+              'year', 'description', 'monthlyAmount', 'paidMonths', 'sortOrder', 'updatedAt'
+            ])
+          );
+        allow delete: if isOwner(userId) && isValidId(itemId);
       }
     }
   }

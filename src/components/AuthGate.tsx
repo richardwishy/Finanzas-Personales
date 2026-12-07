@@ -18,11 +18,26 @@ export function AuthGate({ isDark, onToggleTheme }: AuthGateProps) {
     try {
       await signInWithPopup(auth, googleProvider);
     } catch (err) {
+      const code =
+        typeof err === 'object' && err !== null && 'code' in err
+          ? String((err as { code: unknown }).code)
+          : '';
       const msg = err instanceof Error ? err.message : 'No se pudo iniciar sesión.';
-      if (msg.includes('popup-closed-by-user')) {
+      if (code === 'auth/popup-closed-by-user' || msg.includes('popup-closed-by-user')) {
         setErrorMsg('Se cerró la ventana de acceso antes de completar el inicio de sesión.');
+      } else if (code === 'auth/unauthorized-domain' || msg.includes('unauthorized-domain')) {
+        const host = typeof window !== 'undefined' ? window.location.hostname : '';
+        setErrorMsg(
+          `Este dominio (${host}) aún no está autorizado en Firebase. Agrégalo en Firebase Console → Authentication → Configuración → Dominios autorizados.`
+        );
+      } else if (code === 'auth/popup-blocked' || msg.includes('popup-blocked')) {
+        setErrorMsg(
+          'El navegador bloqueó la ventana emergente de Google. Permite las ventanas emergentes para este sitio e intenta de nuevo.'
+        );
       } else {
-        setErrorMsg('Error al autenticar con Google. Intenta de nuevo.');
+        setErrorMsg(
+          `Error al autenticar con Google${code ? ` (${code})` : ''}. Intenta de nuevo.`
+        );
       }
     } finally {
       setLoading(false);

@@ -95,3 +95,41 @@ export const INCOME_CLASSIFICATIONS: string[] = [
   'Pasivo / Rendimiento',
   'Recuperación',
 ];
+
+export const MONTHLY_ITEM_DESC_MAX_LEN = 120;
+
+export const MONTHS: {
+  code: '01' | '02' | '03' | '04' | '05' | '06' | '07' | '08' | '09' | '10' | '11' | '12';
+  name: string;
+  short: string;
+}[] = [
+  { code: '01', name: 'Enero', short: 'Ene' },
+  { code: '02', name: 'Febrero', short: 'Feb' },
+  { code: '03', name: 'Marzo', short: 'Mar' },
+  { code: '04', name: 'Abril', short: 'Abr' },
+  { code: '05', name: 'Mayo', short: 'May' },
+  { code: '06', name: 'Junio', short: 'Jun' },
+  { code: '07', name: 'Julio', short: 'Jul' },
+  { code: '08', name: 'Agosto', short: 'Ago' },
+  { code: '09', name: 'Septiembre', short: 'Sep' },
+  { code: '10', name: 'Octubre', short: 'Oct' },
+  { code: '11', name: 'Noviembre', short: 'Nov' },
+  { code: '12', name: 'Diciembre', short: 'Dic' },
+];
+
+export const DEFAULT_MONTHLY_PAYMENT_TEMPLATE: {
+  description: string;
+  monthlyAmount: number;
+}[] = [
+  { description: 'Apartamento', monthlyAmount: 897000 },
+  { description: 'Mercado', monthlyAmount: 800000 },
+  { description: 'Seguridad Social', monthlyAmount: 581000 },
+  { description: 'Ofrendas', monthlyAmount: 400000 },
+  { description: 'Administración', monthlyAmount: 280000 },
+  { description: 'Transporte Isabella', monthlyAmount: 270000 },
+  { description: 'Cooperativa', monthlyAmount: 64000 },
+  { description: 'Recibo Emcali', monthlyAmount: 115000 },
+  { description: 'Recibo Movistar', monthlyAmount: 90000 },
+  { description: 'Recibo Gas', monthlyAmount: 15000 },
+  { description: 'Gasolina, almuerzos y transporte', monthlyAmount: 364000 },
+];

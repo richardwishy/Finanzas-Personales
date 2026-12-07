@@ -256,6 +256,55 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "MonthlyPaymentItem": {
+      "title": "MonthlyPaymentItem",
+      "description": "Recurring monthly expense item with 12-month paid checklist and monthly COP amount.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "year": {
+          "type": "integer"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "monthlyAmount": {
+          "type": "number"
+        },
+        "paidMonths": {
+          "type": "array",
+          "description": "List of paid month codes ('01' to '12')."
+        },
+        "sortOrder": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "year",
+        "description",
+        "monthlyAmount",
+        "paidMonths",
+        "sortOrder",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -274,6 +323,10 @@
     "/users/{userId}/transactions/{transactionId}": {
       "schema": { "$ref": "#/entities/Transaction" },
       "description": "Permanent cloud storage of user income and expense transactions."
+    },
+    "/users/{userId}/monthlyPayments/{itemId}": {
+      "schema": { "$ref": "#/entities/MonthlyPaymentItem" },
+      "description": "Monthly recurring obligations checklist with paid months and monthly cost in COP."
     }
   }
 }

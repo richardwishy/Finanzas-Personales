@@ -1,5 +1,11 @@
 import * as XLSX from 'xlsx';
-import type { CustomFieldDef, Transaction, TransactionInput } from '../types/finance';
+import { MONTHS } from '../constants/validation';
+import type {
+  CustomFieldDef,
+  MonthlyPaymentItem,
+  Transaction,
+  TransactionInput,
+} from '../types/finance';
 import { getTodayISO, sortTransactionsOldestFirst } from './format';
 
 export interface LedgerRowWithBalance extends Transaction {
@@ -298,4 +304,47 @@ export async function parseExcelImport(file: File): Promise<TransactionInput[]> 
   }
 
   return parsed;
+}
+
+export function exportMonthlyPaymentsToExcel(items: MonthlyPaymentItem[], year: number): string {
+  const workbook = XLSX.utils.book_new();
+
+  const rows: Record<string, string | number>[] = items.map((item) => {
+    const row: Record<string, string | number> = {
+      Descripción: item.description,
+    };
+    for (const m of MONTHS) {
+      row[m.name] = item.paidMonths.includes(m.code) ? 'Pagado' : 'Pendiente';
+    }
+    row['Monto Mensual (COP)'] = item.monthlyAmount;
+    row['Meses Pagados'] = item.paidMonths.length;
+    row['Total Pagado Año (COP)'] = item.monthlyAmount * item.paidMonths.length;
+    return row;
+  });
+
+  const totalMonthly = items.reduce((acc, i) => acc + i.monthlyAmount, 0);
+  const totalRow: Record<string, string | number> = {
+    Descripción: 'TOTAL MENSUAL',
+  };
+  for (const m of MONTHS) {
+    const monthPaid = items
+      .filter((i) => i.paidMonths.includes(m.code))
+      .reduce((acc, i) => acc + i.monthlyAmount, 0);
+    totalRow[m.name] = monthPaid;
+  }
+  totalRow['Monto Mensual (COP)'] = totalMonthly;
+  totalRow['Meses Pagados'] = '';
+  totalRow['Total Pagado Año (COP)'] = items.reduce(
+    (acc, i) => acc + i.monthlyAmount * i.paidMonths.length,
+    0
+  );
+  rows.push(totalRow);
+
+  const sheet = XLSX.utils.json_to_sheet(rows);
+  sheet['!cols'] = autoFitColumns(rows);
+  XLSX.utils.book_append_sheet(workbook, sheet, `Pagos ${year}`);
+
+  const filename = `Finanzas_Personales_Pagos_Mensuales_${year}_${getTodayISO()}.xlsx`;
+  XLSX.writeFile(workbook, filename);
+  return filename;
 }

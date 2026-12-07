@@ -74,12 +74,6 @@ export function TransactionForm({
     setAmountDisplay(formatThousandsInput(raw));
   };
 
-  const handleQuickAddAmount = (delta: number) => {
-    const current = parseThousandsInput(amountDisplay);
-    const next = Math.min(VALIDATION_LIMITS.MAX_AMOUNT, current + delta);
-    setAmountDisplay(formatThousandsInput(String(next)));
-  };
-
   const resetFormFields = () => {
     setAmountDisplay('');
     setDescription('');
@@ -249,21 +243,6 @@ export function TransactionForm({
               COP
             </span>
           </div>
-        </div>
-
-        {/* Quick-add amount chips formatted in COP thousands */}
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs text-slate-500 dark:text-slate-400 mr-1">Suma rápida:</span>
-          {[5000, 10000, 50000, 100000, 500000].map((val) => (
-            <button
-              key={val}
-              type="button"
-              onClick={() => handleQuickAddAmount(val)}
-              className="min-h-[36px] px-3 py-1 text-xs font-mono font-medium tabular-nums text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors"
-            >
-              +{formatThousandsInput(String(val))}
-            </button>
-          ))}
         </div>
 
         {/* Concept, Date & Category */}

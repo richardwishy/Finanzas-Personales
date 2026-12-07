@@ -17,7 +17,9 @@ import {
   DEFAULT_ACCOUNTS,
   DEFAULT_EXPENSE_CATEGORIES,
   DEFAULT_INCOME_CATEGORIES,
+  DEFAULT_MONTHLY_PAYMENT_TEMPLATE,
   DEFAULT_PAYMENT_METHODS,
+  MONTHLY_ITEM_DESC_MAX_LEN,
   VALIDATION_LIMITS,
 } from '../constants/validation';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
@@ -26,6 +28,9 @@ import type {
   CustomFieldDef,
   CustomFieldInputType,
   CustomFieldTarget,
+  MonthCode,
+  MonthlyPaymentInput,
+  MonthlyPaymentItem,
   Transaction,
   TransactionInput,
   TransactionStatus,
@@ -431,5 +436,182 @@ export async function deleteCustomField(userId: string, fieldId: string): Promis
     await deleteDoc(fieldRef);
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+const VALID_MONTH_CODES = new Set<MonthCode>([
+  '01',
+  '02',
+  '03',
+  '04',
+  '05',
+  '06',
+  '07',
+  '08',
+  '09',
+  '10',
+  '11',
+  '12',
+]);
+
+function sanitizePaidMonths(months: MonthCode[]): MonthCode[] {
+  const unique = new Set<MonthCode>();
+  for (const m of months) {
+    if (VALID_MONTH_CODES.has(m)) {
+      unique.add(m);
+    }
+  }
+  return Array.from(unique).sort();
+}
+
+export function subscribeMonthlyPayments(
+  userId: string,
+  onData: (items: MonthlyPaymentItem[]) => void
+): Unsubscribe {
+  const path = `users/${userId}/monthlyPayments`;
+  const q = query(collection(db, 'users', userId, 'monthlyPayments'), where('userId', '==', userId));
+
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const items: MonthlyPaymentItem[] = snapshot.docs.map((docSnap) => {
+        const d = docSnap.data();
+        const rawMonths = Array.isArray(d.paidMonths) ? d.paidMonths : [];
+        return {
+          id: docSnap.id,
+          userId: String(d.userId || userId),
+          year: Number(d.year || new Date().getFullYear()),
+          description: String(d.description || ''),
+          monthlyAmount: Number(d.monthlyAmount || 0),
+          paidMonths: sanitizePaidMonths(rawMonths as MonthCode[]),
+          sortOrder: Number(d.sortOrder || 0),
+          createdAt: d.createdAt,
+          updatedAt: d.updatedAt,
+        };
+      });
+      items.sort((a, b) => a.sortOrder - b.sortOrder || a.description.localeCompare(b.description));
+      onData(items);
+    },
+    (error) => {
+      handleFirestoreError(error, OperationType.LIST, path);
+    }
+  );
+}
+
+export async function createMonthlyPaymentItem(
+  userId: string,
+  input: MonthlyPaymentInput
+): Promise<string> {
+  const itemRef = doc(collection(db, 'users', userId, 'monthlyPayments'));
+  const path = `users/${userId}/monthlyPayments/${itemRef.id}`;
+  const cleanDesc = sanitizeString(input.description, MONTHLY_ITEM_DESC_MAX_LEN);
+  if (!cleanDesc) {
+    throw new Error('La descripción es obligatoria.');
+  }
+  const cleanAmount = Math.round(Number(input.monthlyAmount));
+  if (!Number.isFinite(cleanAmount) || cleanAmount < 0 || cleanAmount > VALIDATION_LIMITS.MAX_AMOUNT) {
+    throw new Error('Ingresa un monto mensual válido.');
+  }
+
+  try {
+    await setDoc(itemRef, {
+      userId,
+      year: Math.min(2100, Math.max(2020, Math.round(input.year))),
+      description: cleanDesc,
+      monthlyAmount: cleanAmount,
+      paidMonths: sanitizePaidMonths(input.paidMonths || []),
+      sortOrder: Math.min(10000, Math.max(0, Math.round(input.sortOrder || 0))),
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    return itemRef.id;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function updateMonthlyPaymentItem(
+  userId: string,
+  itemId: string,
+  input: MonthlyPaymentInput
+): Promise<void> {
+  const itemRef = doc(db, 'users', userId, 'monthlyPayments', itemId);
+  const path = `users/${userId}/monthlyPayments/${itemId}`;
+  const cleanDesc = sanitizeString(input.description, MONTHLY_ITEM_DESC_MAX_LEN);
+  if (!cleanDesc) {
+    throw new Error('La descripción es obligatoria.');
+  }
+  const cleanAmount = Math.round(Number(input.monthlyAmount));
+  if (!Number.isFinite(cleanAmount) || cleanAmount < 0 || cleanAmount > VALIDATION_LIMITS.MAX_AMOUNT) {
+    throw new Error('Ingresa un monto mensual válido.');
+  }
+
+  try {
+    await updateDoc(itemRef, {
+      year: Math.min(2100, Math.max(2020, Math.round(input.year))),
+      description: cleanDesc,
+      monthlyAmount: cleanAmount,
+      paidMonths: sanitizePaidMonths(input.paidMonths || []),
+      sortOrder: Math.min(10000, Math.max(0, Math.round(input.sortOrder || 0))),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function toggleMonthlyPaymentMonth(
+  userId: string,
+  item: MonthlyPaymentItem,
+  monthCode: MonthCode
+): Promise<void> {
+  const itemRef = doc(db, 'users', userId, 'monthlyPayments', item.id);
+  const path = `users/${userId}/monthlyPayments/${item.id}`;
+  const hasMonth = item.paidMonths.includes(monthCode);
+  const nextMonths = sanitizePaidMonths(
+    hasMonth ? item.paidMonths.filter((m) => m !== monthCode) : [...item.paidMonths, monthCode]
+  );
+
+  try {
+    await updateDoc(itemRef, {
+      paidMonths: nextMonths,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function deleteMonthlyPaymentItem(userId: string, itemId: string): Promise<void> {
+  const itemRef = doc(db, 'users', userId, 'monthlyPayments', itemId);
+  const path = `users/${userId}/monthlyPayments/${itemId}`;
+  try {
+    await deleteDoc(itemRef);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export async function seedDefaultMonthlyPayments(userId: string, year: number): Promise<void> {
+  const path = `users/${userId}/monthlyPayments`;
+  const batch = writeBatch(db);
+  DEFAULT_MONTHLY_PAYMENT_TEMPLATE.forEach((tpl, idx) => {
+    const itemRef = doc(collection(db, 'users', userId, 'monthlyPayments'));
+    batch.set(itemRef, {
+      userId,
+      year,
+      description: tpl.description,
+      monthlyAmount: tpl.monthlyAmount,
+      paidMonths: [],
+      sortOrder: idx + 1,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  });
+
+  try {
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
   }
 }
