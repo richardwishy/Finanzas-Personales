@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Filter, RotateCcw, Search, X } from 'lucide-react';
 import type { DatePreset, FilterState, UserPreferences } from '../types/finance';
+import { DateInputDMY } from './DateInputDMY';
 
 interface FilterBarProps {
   filters: FilterState;
@@ -147,24 +148,22 @@ export function FilterBar({
             <>
               <div>
                 <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
-                  Desde
+                  Desde (d/m/a)
                 </label>
-                <input
-                  type="date"
+                <DateInputDMY
                   value={filters.dateFrom}
-                  onChange={(e) => onChange({ ...filters, dateFrom: e.target.value })}
-                  className="w-full min-h-[42px] px-3 py-2 text-xs font-mono text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 rounded-xl"
+                  onChange={(iso) => onChange({ ...filters, dateFrom: iso })}
+                  className="w-full min-h-[42px] px-3 py-2 text-xs text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 rounded-xl"
                 />
               </div>
               <div>
                 <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
-                  Hasta
+                  Hasta (d/m/a)
                 </label>
-                <input
-                  type="date"
+                <DateInputDMY
                   value={filters.dateTo}
-                  onChange={(e) => onChange({ ...filters, dateTo: e.target.value })}
-                  className="w-full min-h-[42px] px-3 py-2 text-xs font-mono text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 rounded-xl"
+                  onChange={(iso) => onChange({ ...filters, dateTo: iso })}
+                  className="w-full min-h-[42px] px-3 py-2 text-xs text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 rounded-xl"
                 />
               </div>
             </>

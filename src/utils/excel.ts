@@ -6,7 +6,7 @@ import type {
   Transaction,
   TransactionInput,
 } from '../types/finance';
-import { getTodayISO, sortTransactionsOldestFirst } from './format';
+import { formatDateDMY, getTodayISO, sortTransactionsOldestFirst } from './format';
 
 export interface LedgerRowWithBalance extends Transaction {
   runningBalance: number;
@@ -53,7 +53,7 @@ export function exportTransactionsToExcel(
   const generalData = ledgerRows.map((tx, idx) => {
     const base: Record<string, string | number> = {
       '#': idx + 1,
-      Fecha: tx.date,
+      Fecha: formatDateDMY(tx.date),
       Tipo: tx.type === 'entrada' ? 'Entrada' : 'Salida',
       Concepto: tx.description,
       Categoría: tx.category,
@@ -65,7 +65,12 @@ export function exportTransactionsToExcel(
 
     for (const cf of customFields) {
       const raw = tx.customValues?.[cf.id];
-      base[cf.name] = raw !== undefined ? raw : '';
+      base[cf.name] =
+        raw !== undefined
+          ? cf.fieldType === 'date' && typeof raw === 'string'
+            ? formatDateDMY(raw)
+            : raw
+          : '';
     }
     return base;
   });
@@ -91,13 +96,19 @@ export function exportTransactionsToExcel(
     .map((tx, idx) => {
       const row: Record<string, string | number> = {
         '#': idx + 1,
-        Fecha: tx.date,
+        Fecha: formatDateDMY(tx.date),
         Concepto: tx.description,
         Categoría: tx.category,
         'Monto (COP)': tx.amount,
       };
       for (const cf of customFields.filter((f) => f.targetType !== 'salida')) {
-        row[cf.name] = tx.customValues?.[cf.id] ?? '';
+        const raw = tx.customValues?.[cf.id];
+        row[cf.name] =
+          raw !== undefined
+            ? cf.fieldType === 'date' && typeof raw === 'string'
+              ? formatDateDMY(raw)
+              : raw
+            : '';
       }
       return row;
     });
@@ -114,13 +125,19 @@ export function exportTransactionsToExcel(
     .map((tx, idx) => {
       const row: Record<string, string | number> = {
         '#': idx + 1,
-        Fecha: tx.date,
+        Fecha: formatDateDMY(tx.date),
         Concepto: tx.description,
         Categoría: tx.category,
         'Monto (COP)': tx.amount,
       };
       for (const cf of customFields.filter((f) => f.targetType !== 'entrada')) {
-        row[cf.name] = tx.customValues?.[cf.id] ?? '';
+        const raw = tx.customValues?.[cf.id];
+        row[cf.name] =
+          raw !== undefined
+            ? cf.fieldType === 'date' && typeof raw === 'string'
+              ? formatDateDMY(raw)
+              : raw
+            : '';
       }
       return row;
     });
@@ -154,7 +171,7 @@ export function exportTransactionsToExcel(
   }
 
   const statsRows: Record<string, string | number>[] = [
-    { Indicador: 'Fecha de exportación', Valor: getTodayISO(), Detalle: '' },
+    { Indicador: 'Fecha de exportación', Valor: formatDateDMY(getTodayISO()), Detalle: '' },
     { Indicador: 'Moneda', Valor: 'COP', Detalle: 'Pesos Colombianos' },
     { Indicador: 'Total Entradas', Valor: totalIn, Detalle: `${incomeRows.length} registros` },
     { Indicador: 'Total Salidas', Valor: totalOut, Detalle: `${expenseRows.length} registros` },

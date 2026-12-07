@@ -158,7 +158,7 @@ export function MovementsLedger({
                   className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors"
                 >
                   <td className="py-3 px-4 text-xs font-mono tabular-nums text-slate-600 dark:text-slate-400 whitespace-nowrap">
-                    {tx.date}
+                    {formatShortDate(tx.date)}
                   </td>
                   <td className="py-3 px-4 whitespace-nowrap">
                     <span

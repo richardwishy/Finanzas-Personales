@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ArrowDownLeft, ArrowUpRight, Download, Layers, Plus, Wallet } from 'lucide-react';
 import type { Transaction, TransactionType } from '../types/finance';
-import { formatCOP } from '../utils/format';
+import { formatCOP, formatDateDMY } from '../utils/format';
 
 interface AnalyticsDashboardProps {
   transactions: Transaction[];
@@ -75,13 +75,16 @@ export function AnalyticsDashboard({
       (new Date(maxDate).getTime() - new Date(minDate).getTime()) / (1000 * 60 * 60 * 24);
     const useMonth = diffDays > 45;
 
-    const map = new Map<string, { label: string; entrada: number; salida: number }>();
+    const map = new Map<string, { label: string; displayKey: string; entrada: number; salida: number }>();
     for (const tx of transactions) {
       const key = useMonth ? tx.date.slice(0, 7) : tx.date;
       const existing = map.get(key) || {
         label: useMonth
           ? `${key.slice(5, 7)}/${key.slice(2, 4)}`
           : `${key.slice(8, 10)}/${key.slice(5, 7)}`,
+        displayKey: useMonth
+          ? `${key.slice(5, 7)}/${key.slice(0, 4)}`
+          : formatDateDMY(key),
         entrada: 0,
         salida: 0,
       };
@@ -309,7 +312,7 @@ export function AnalyticsDashboard({
                 {activeBucketIdx !== null && cashflowSeries.buckets[activeBucketIdx] ? (
                   <>
                     <span className="font-medium text-slate-700 dark:text-slate-300 font-mono">
-                      Período {cashflowSeries.buckets[activeBucketIdx].key}
+                      Período {cashflowSeries.buckets[activeBucketIdx].displayKey}
                     </span>
                     <div className="flex items-center gap-4 font-mono tabular-nums">
                       <span className="text-emerald-700 dark:text-emerald-400">

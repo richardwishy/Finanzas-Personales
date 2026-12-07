@@ -13,6 +13,7 @@ import {
   getTodayISO,
   parseThousandsInput,
 } from '../utils/format';
+import { DateInputDMY } from './DateInputDMY';
 
 interface TransactionFormProps {
   preferences: UserPreferences;
@@ -275,15 +276,14 @@ export function TransactionForm({
               htmlFor="tx-date"
               className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5"
             >
-              Fecha *
+              Fecha (d/m/a) *
             </label>
-            <input
+            <DateInputDMY
               id="tx-date"
-              type="date"
               required
               value={date}
-              onChange={(e) => setDate(e.target.value)}
-              className="w-full min-h-[44px] px-3.5 py-2.5 text-sm font-mono tabular-nums text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900/10 dark:focus:ring-slate-100/10 focus:border-slate-900 dark:focus:border-slate-400"
+              onChange={setDate}
+              className="w-full min-h-[44px] px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900/10 dark:focus:ring-slate-100/10 focus:border-slate-900 dark:focus:border-slate-400"
             />
           </div>
 
@@ -339,15 +339,21 @@ export function TransactionForm({
                           </option>
                         ))}
                       </select>
+                    ) : cf.fieldType === 'date' ? (
+                      <DateInputDMY
+                        required={cf.required}
+                        value={String(val)}
+                        onChange={(iso) =>
+                          setCustomValues((prev) => ({
+                            ...prev,
+                            [cf.id]: iso,
+                          }))
+                        }
+                        className="w-full min-h-[44px] px-3.5 py-2 text-sm text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 rounded-xl"
+                      />
                     ) : (
                       <input
-                        type={
-                          cf.fieldType === 'number'
-                            ? 'number'
-                            : cf.fieldType === 'date'
-                              ? 'date'
-                              : 'text'
-                        }
+                        type={cf.fieldType === 'number' ? 'number' : 'text'}
                         inputMode={cf.fieldType === 'number' ? 'decimal' : undefined}
                         required={cf.required}
                         value={String(val)}

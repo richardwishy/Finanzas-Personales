@@ -6,7 +6,7 @@ import {
   exportTransactionsToExcel,
   parseExcelImport,
 } from '../utils/excel';
-import { formatCOP } from '../utils/format';
+import { formatCOP, formatDateDMY } from '../utils/format';
 
 interface ExcelPanelProps {
   allTransactions: Transaction[];
@@ -280,7 +280,7 @@ export function ExcelPanel({
                       {idx + 1}
                     </td>
                     <td className="py-2.5 px-3 border-r border-slate-100 dark:border-slate-800/70 font-mono tabular-nums text-slate-700 dark:text-slate-300 whitespace-nowrap">
-                      {row.date}
+                      {formatDateDMY(row.date)}
                     </td>
                     <td
                       className={`py-2.5 px-3 border-r border-slate-100 dark:border-slate-800/70 font-medium whitespace-nowrap ${
@@ -312,14 +312,21 @@ export function ExcelPanel({
                     >
                       {formatCOP(row.runningBalance)}
                     </td>
-                    {customFields.map((cf) => (
-                      <td
-                        key={cf.id}
-                        className="py-2.5 px-3 border-r border-slate-100 dark:border-slate-800/70 text-slate-600 dark:text-slate-300 whitespace-nowrap"
-                      >
-                        {row.customValues?.[cf.id] ?? ''}
-                      </td>
-                    ))}
+                    {customFields.map((cf) => {
+                      const rawVal = row.customValues?.[cf.id];
+                      const displayVal =
+                        cf.fieldType === 'date' && typeof rawVal === 'string'
+                          ? formatDateDMY(rawVal)
+                          : (rawVal ?? '');
+                      return (
+                        <td
+                          key={cf.id}
+                          className="py-2.5 px-3 border-r border-slate-100 dark:border-slate-800/70 text-slate-600 dark:text-slate-300 whitespace-nowrap"
+                        >
+                          {displayVal}
+                        </td>
+                      );
+                    })}
                   </tr>
                 ))}
               </tbody>
