@@ -1,0 +1,6 @@
+{
+  "name": "Finanzas Personales — Control de Entradas, Salidas y Excel",
+  "description": "App móvil y web para registrar entradas y salidas, visualizar estadísticas y gráficos con filtros avanzados, y exportar tu libro general a Excel.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

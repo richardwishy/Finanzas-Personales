@@ -1,0 +1,279 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated owner profile and default currency configuration.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["MXN", "USD", "COP", "ARS", "EUR", "PEN", "CLP", "BRL"],
+          "minLength": 3,
+          "maxLength": 10
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "currency", "createdAt", "updatedAt"]
+    },
+    "UserPreferences": {
+      "title": "UserPreferences",
+      "description": "User-editable lists of income/expense categories, accounts, and payment methods.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["MXN", "USD", "COP", "ARS", "EUR", "PEN", "CLP", "BRL"],
+          "minLength": 3,
+          "maxLength": 10
+        },
+        "expenseCategories": {
+          "type": "array",
+          "description": "Bounded list of expense categories (max 30)."
+        },
+        "incomeCategories": {
+          "type": "array",
+          "description": "Bounded list of income categories (max 30)."
+        },
+        "accounts": {
+          "type": "array",
+          "description": "Bounded list of financial accounts (max 20)."
+        },
+        "paymentMethods": {
+          "type": "array",
+          "description": "Bounded list of payment methods (max 20)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "currency",
+        "expenseCategories",
+        "incomeCategories",
+        "accounts",
+        "paymentMethods",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CustomFieldDef": {
+      "title": "CustomFieldDef",
+      "description": "User-defined extra column for income/expense forms and Excel export.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "targetType": {
+          "type": "string",
+          "enum": ["both", "entrada", "salida"]
+        },
+        "fieldType": {
+          "type": "string",
+          "enum": ["text", "number", "select", "date"]
+        },
+        "options": {
+          "type": "array",
+          "description": "Optional choices when fieldType is select (max 20)."
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "name",
+        "targetType",
+        "fieldType",
+        "options",
+        "required",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "Income (entrada) or expense (salida) ledger record synchronized with Excel export.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["entrada", "salida"]
+        },
+        "date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "time": {
+          "type": "string",
+          "maxLength": 5,
+          "pattern": "^(\\d{2}:\\d{2})?$"
+        },
+        "amount": {
+          "type": "number"
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["MXN", "USD", "COP", "ARS", "EUR", "PEN", "CLP", "BRL"],
+          "minLength": 3,
+          "maxLength": 10
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "subcategory": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "counterparty": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "paymentMethod": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "account": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "classification": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "status": {
+          "type": "string",
+          "enum": ["completado", "pendiente"]
+        },
+        "reference": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "customValues": {
+          "type": "object",
+          "description": "Map of custom field IDs to user values (max 20 entries)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "type",
+        "date",
+        "time",
+        "amount",
+        "currency",
+        "description",
+        "category",
+        "subcategory",
+        "counterparty",
+        "paymentMethod",
+        "account",
+        "classification",
+        "status",
+        "reference",
+        "notes",
+        "customValues",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner root profile document; gatekeeper for all subcollections."
+    },
+    "/users/{userId}/preferences/{prefId}": {
+      "schema": { "$ref": "#/entities/UserPreferences" },
+      "description": "User categories, accounts, payment methods, and currency preferences."
+    },
+    "/users/{userId}/customFields/{fieldId}": {
+      "schema": { "$ref": "#/entities/CustomFieldDef" },
+      "description": "Custom dynamic fields configured by the user for income/expense forms and Excel columns."
+    },
+    "/users/{userId}/transactions/{transactionId}": {
+      "schema": { "$ref": "#/entities/Transaction" },
+      "description": "Permanent cloud storage of user income and expense transactions."
+    }
+  }
+}
