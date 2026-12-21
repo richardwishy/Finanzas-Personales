@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { ArrowDownLeft, ArrowUpRight, Download, Layers, Plus, Wallet } from 'lucide-react';
+import { MONTHS } from '../constants/validation';
 import type { Transaction, TransactionType } from '../types/finance';
-import { formatCOP, formatDateDMY } from '../utils/format';
+import { formatCOP } from '../utils/format';
 
 interface AnalyticsDashboardProps {
   transactions: Transaction[];
@@ -66,25 +67,17 @@ export function AnalyticsDashboard({
   }, [transactions]);
 
   const cashflowSeries = useMemo(() => {
-    if (!transactions.length) return { mode: 'day' as const, buckets: [] };
-
-    const dates = transactions.map((t) => t.date).sort();
-    const minDate = dates[0];
-    const maxDate = dates[dates.length - 1];
-    const diffDays =
-      (new Date(maxDate).getTime() - new Date(minDate).getTime()) / (1000 * 60 * 60 * 24);
-    const useMonth = diffDays > 45;
+    if (!transactions.length) return { buckets: [] };
 
     const map = new Map<string, { label: string; displayKey: string; entrada: number; salida: number }>();
     for (const tx of transactions) {
-      const key = useMonth ? tx.date.slice(0, 7) : tx.date;
+      const key = tx.date.slice(0, 7); // YYYY-MM
+      const year = key.slice(0, 4);
+      const monthCode = key.slice(5, 7);
+      const monthInfo = MONTHS.find((m) => m.code === monthCode);
       const existing = map.get(key) || {
-        label: useMonth
-          ? `${key.slice(5, 7)}/${key.slice(2, 4)}`
-          : `${key.slice(8, 10)}/${key.slice(5, 7)}`,
-        displayKey: useMonth
-          ? `${key.slice(5, 7)}/${key.slice(0, 4)}`
-          : formatDateDMY(key),
+        label: monthInfo ? `${monthInfo.short} ${year.slice(2, 4)}` : `${monthCode}/${year.slice(2, 4)}`,
+        displayKey: monthInfo ? `${monthInfo.name} ${year}` : `${monthCode}/${year}`,
         entrada: 0,
         salida: 0,
       };
@@ -94,9 +87,8 @@ export function AnalyticsDashboard({
     }
 
     const sortedKeys = Array.from(map.keys()).sort();
-    const trimmed = sortedKeys.slice(-14);
+    const trimmed = sortedKeys.slice(-12);
     return {
-      mode: useMonth ? ('month' as const) : ('day' as const),
       buckets: trimmed.map((k) => ({ key: k, ...map.get(k)! })),
     };
   }, [transactions]);
@@ -253,8 +245,7 @@ export function AnalyticsDashboard({
                 Flujo de Entradas vs Salidas
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Agrupado por {cashflowSeries.mode === 'month' ? 'mes' : 'día'} · Toca o pasa el
-                cursor por una barra
+                Agrupado por mes · Toca o pasa el cursor por una barra
               </p>
             </div>
             <div className="flex items-center gap-4 text-xs text-slate-600 dark:text-slate-300">
@@ -286,7 +277,7 @@ export function AnalyticsDashboard({
                       type="button"
                       onClick={() => setActiveBucketIdx(isActive ? null : idx)}
                       onMouseEnter={() => setActiveBucketIdx(idx)}
-                      className={`flex-1 min-w-[34px] h-full flex flex-col justify-end items-center group rounded-lg px-1 transition-colors ${
+                      className={`flex-1 min-w-[46px] h-full flex flex-col justify-end items-center group rounded-lg px-1 transition-colors ${
                         isActive ? 'bg-slate-50 dark:bg-slate-800/70' : ''
                       }`}
                     >

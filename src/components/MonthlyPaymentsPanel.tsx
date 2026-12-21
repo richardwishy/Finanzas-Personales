@@ -2,6 +2,8 @@ import { useMemo, useState, type FormEvent } from 'react';
 import {
   CalendarCheck,
   Check,
+  ChevronDown,
+  ChevronUp,
   Download,
   Pencil,
   Plus,
@@ -47,6 +49,7 @@ export function MonthlyPaymentsPanel({
   const [seeding, setSeeding] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [busyToggleKey, setBusyToggleKey] = useState<string | null>(null);
+  const [manageCategoriesOpen, setManageCategoriesOpen] = useState(false);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -421,101 +424,180 @@ export function MonthlyPaymentsPanel({
         </div>
       ) : (
         <>
-          {/* Mobile Touch Cards (< lg) */}
+          {/* Mobile Touch Cards grouped by Month (< lg) */}
           <div className="space-y-3 lg:hidden">
-            {yearItems.map((item) => {
-              const isDeleting = confirmDeleteId === item.id;
+            {MONTHS.map((m) => {
+              const paidCount = yearItems.filter((item) => item.paidMonths.includes(m.code)).length;
+              const monthPaid = totals.perMonthTotals[m.code];
+              const isFocus = m.code === focusMonth;
+              const isComplete = yearItems.length > 0 && paidCount === yearItems.length;
+
               return (
                 <div
-                  key={item.id}
-                  className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-3"
+                  key={m.code}
+                  className={`bg-white dark:bg-slate-900 border rounded-2xl p-4 space-y-3 ${
+                    isFocus
+                      ? 'border-emerald-600/50 dark:border-emerald-500/50'
+                      : 'border-slate-200 dark:border-slate-800'
+                  }`}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                        {item.description}
+                      <div className="flex items-center gap-2">
+                        <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                          {m.name}
+                        </h3>
+                        {isComplete && (
+                          <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                        )}
                       </div>
                       <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
-                        {item.paidMonths.length} de 12 meses pagados
+                        {paidCount} de {yearItems.length} pagados
                       </div>
                     </div>
 
                     <div className="text-right shrink-0">
-                      <div className="text-sm font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
-                        {formatCOP(item.monthlyAmount)}
+                      <div
+                        className={`text-sm font-bold font-mono tabular-nums ${
+                          isComplete
+                            ? 'text-emerald-700 dark:text-emerald-400'
+                            : 'text-slate-900 dark:text-slate-100'
+                        }`}
+                      >
+                        {formatCOP(monthPaid)}
                       </div>
-                      <div className="text-[11px] text-slate-500 dark:text-slate-400">al mes</div>
+                      <div className="text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400">
+                        de {formatCOP(totals.totalMonthly)}
+                      </div>
                     </div>
                   </div>
 
-                  {/* 4x3 Month Touch Grid */}
-                  <div className="grid grid-cols-4 gap-1.5">
-                    {MONTHS.map((m) => {
+                  {/* Category Payment Boxes Grid */}
+                  <div className="grid grid-cols-2 gap-2">
+                    {yearItems.map((item) => {
                       const checked = item.paidMonths.includes(m.code);
                       const busy = busyToggleKey === `${item.id}_${m.code}`;
                       return (
                         <button
-                          key={m.code}
+                          key={item.id}
                           type="button"
                           disabled={busy}
                           onClick={() => void handleToggle(item, m.code)}
-                          className={`min-h-[44px] px-2 py-1.5 rounded-xl text-xs font-medium border transition-colors flex items-center justify-center gap-1 ${
+                          aria-pressed={checked}
+                          aria-label={`${item.description} - ${m.name}: ${
+                            checked ? 'Pagado' : 'Pendiente'
+                          }`}
+                          className={`min-h-[56px] px-2.5 py-2 rounded-xl text-left border transition-colors flex flex-col justify-between gap-1 ${
                             checked
-                              ? 'bg-emerald-600/15 dark:bg-emerald-500/20 border-emerald-600/50 dark:border-emerald-500/50 text-emerald-700 dark:text-emerald-300'
-                              : 'bg-slate-50 dark:bg-slate-950/60 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400'
+                              ? 'bg-emerald-600/15 dark:bg-emerald-500/20 border-emerald-600/50 dark:border-emerald-500/50 text-emerald-800 dark:text-emerald-200'
+                              : 'bg-slate-50 dark:bg-slate-950/60 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300'
                           }`}
                         >
-                          {checked && <Check className="w-3.5 h-3.5 shrink-0" />}
-                          <span>{m.short}</span>
+                          <div className="flex items-start gap-1.5 min-w-0">
+                            {checked && (
+                              <Check className="w-3.5 h-3.5 mt-0.5 shrink-0 text-emerald-700 dark:text-emerald-300" />
+                            )}
+                            <span className="text-xs font-medium leading-tight line-clamp-2 break-words">
+                              {item.description}
+                            </span>
+                          </div>
+                          <span
+                            className={`text-[11px] font-mono tabular-nums ${
+                              checked
+                                ? 'text-emerald-700 dark:text-emerald-300'
+                                : 'text-slate-500 dark:text-slate-400'
+                            }`}
+                          >
+                            {formatCOP(item.monthlyAmount)}
+                          </span>
                         </button>
                       );
                     })}
                   </div>
-
-                  {/* Row Actions */}
-                  <div className="flex items-center justify-end gap-2 pt-1 border-t border-slate-100 dark:border-slate-800">
-                    <button
-                      type="button"
-                      onClick={() => openEditForm(item)}
-                      className="min-h-[38px] px-3 py-1 text-xs font-medium text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 rounded-lg flex items-center gap-1.5"
-                    >
-                      <Pencil className="w-3.5 h-3.5" />
-                      <span>Editar</span>
-                    </button>
-
-                    {isDeleting ? (
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            void onDeleteItem(item.id).then(() => setConfirmDeleteId(null))
-                          }
-                          className="min-h-[38px] px-2.5 py-1 text-xs font-medium text-white bg-red-600 rounded-lg"
-                        >
-                          Confirmar
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setConfirmDeleteId(null)}
-                          className="min-h-[38px] px-2 py-1 text-xs text-slate-500"
-                        >
-                          No
-                        </button>
-                      </div>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => setConfirmDeleteId(item.id)}
-                        className="min-h-[38px] px-3 py-1 text-xs font-medium text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/50 rounded-lg flex items-center gap-1.5"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                        <span>Quitar</span>
-                      </button>
-                    )}
-                  </div>
                 </div>
               );
             })}
+
+            {/* Collapsible Category Management for Mobile */}
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden">
+              <button
+                type="button"
+                onClick={() => setManageCategoriesOpen((open) => !open)}
+                className="w-full min-h-[48px] px-4 py-3 flex items-center justify-between gap-2 text-left text-sm font-semibold text-slate-900 dark:text-slate-100"
+              >
+                <span>Gestionar categorías ({yearItems.length})</span>
+                {manageCategoriesOpen ? (
+                  <ChevronUp className="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0" />
+                ) : (
+                  <ChevronDown className="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0" />
+                )}
+              </button>
+
+              {manageCategoriesOpen && (
+                <div className="divide-y divide-slate-100 dark:divide-slate-800 border-t border-slate-100 dark:border-slate-800">
+                  {yearItems.map((item) => {
+                    const isDeleting = confirmDeleteId === item.id;
+                    return (
+                      <div
+                        key={item.id}
+                        className="px-4 py-3 flex items-center justify-between gap-3"
+                      >
+                        <div className="min-w-0">
+                          <div className="text-sm font-medium text-slate-900 dark:text-slate-100 truncate">
+                            {item.description}
+                          </div>
+                          <div className="text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400">
+                            {formatCOP(item.monthlyAmount)} / mes
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => openEditForm(item)}
+                            aria-label={`Editar ${item.description}`}
+                            className="min-h-[38px] min-w-[38px] px-2.5 text-xs font-medium text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 rounded-lg flex items-center justify-center gap-1"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                            <span>Editar</span>
+                          </button>
+
+                          {isDeleting ? (
+                            <div className="flex items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  void onDeleteItem(item.id).then(() => setConfirmDeleteId(null))
+                                }
+                                className="min-h-[38px] px-2.5 text-xs font-medium text-white bg-red-600 rounded-lg"
+                              >
+                                Sí
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteId(null)}
+                                className="min-h-[38px] px-2 text-xs text-slate-500 dark:text-slate-400"
+                              >
+                                No
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteId(item.id)}
+                              aria-label={`Quitar ${item.description}`}
+                              className="min-h-[38px] min-w-[38px] px-2.5 text-xs font-medium text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/50 rounded-lg flex items-center justify-center gap-1"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </div>
 
           {/* Desktop 12-Month Matrix Table (>= lg) */}
