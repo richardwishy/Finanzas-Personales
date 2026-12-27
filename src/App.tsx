@@ -18,6 +18,8 @@ import { ExcelPanel } from './components/ExcelPanel';
 import { FilterBar } from './components/FilterBar';
 import { MonthlyPaymentsPanel } from './components/MonthlyPaymentsPanel';
 import { MovementsLedger } from './components/MovementsLedger';
+import { OfflineIndicator } from './components/OfflineIndicator';
+import { PWAInstallButton } from './components/PWAInstallButton';
 import { SettingsPanel } from './components/SettingsPanel';
 import { TransactionForm } from './components/TransactionForm';
 import {
@@ -99,6 +101,13 @@ function LibroProWorkspace() {
   if (asyncError) {
     throw asyncError;
   }
+
+  useEffect(() => {
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', isDark ? '#0f172a' : '#ffffff');
+    }
+  }, [isDark]);
 
   const toggleTheme = () => {
     setIsDark((prev) => {
@@ -290,6 +299,7 @@ function LibroProWorkspace() {
               {user.email}
             </div>
           </div>
+          <PWAInstallButton variant="sidebar" />
           <button
             type="button"
             onClick={() => void signOut(auth)}
@@ -304,9 +314,9 @@ function LibroProWorkspace() {
       {/* Main Content Shell */}
       <div className="flex-1 lg:pl-64 flex flex-col min-w-0">
         {/* Mobile Top App Bar (48px) & Desktop Top Header (56px) */}
-        <header className="sticky top-0 z-20 h-12 lg:h-14 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
+        <header className="sticky top-0 z-20 h-12 lg:h-14 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-4">
           <div className="flex items-center gap-3 min-w-0">
-            <span className="lg:hidden text-base font-bold tracking-tight text-slate-900 dark:text-slate-100 font-display whitespace-nowrap shrink-0">
+            <span className="lg:hidden text-sm sm:text-base font-bold tracking-tight text-slate-900 dark:text-slate-100 font-display whitespace-nowrap shrink-0">
               Finanzas Personales
             </span>
             <h1 className="hidden lg:block text-base font-semibold text-slate-900 dark:text-slate-100 truncate">
@@ -314,12 +324,15 @@ function LibroProWorkspace() {
             </h1>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <div className="lg:hidden">
+              <PWAInstallButton variant="header" />
+            </div>
             <button
               type="button"
               onClick={toggleTheme}
               aria-label={isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-              className="lg:hidden min-h-[36px] min-w-[36px] flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white rounded-lg"
+              className="lg:hidden min-h-[36px] min-w-[34px] flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white rounded-lg"
             >
               {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
@@ -333,7 +346,7 @@ function LibroProWorkspace() {
                   setActiveTab('register');
                 }
               }}
-              className="min-h-[36px] lg:min-h-[40px] px-3.5 py-1.5 bg-slate-900 text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white text-xs font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0"
+              className="min-h-[36px] lg:min-h-[40px] px-3 sm:px-3.5 py-1.5 bg-slate-900 text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white text-xs font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0"
             >
               {activeTab === 'register' ? 'Exportar Excel' : '+ Registrar'}
             </button>
@@ -341,7 +354,7 @@ function LibroProWorkspace() {
               type="button"
               onClick={() => void signOut(auth)}
               aria-label="Cerrar sesión"
-              className="lg:hidden min-h-[36px] min-w-[36px] flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white rounded-lg"
+              className="lg:hidden min-h-[36px] min-w-[34px] flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white rounded-lg"
             >
               <LogOut className="w-4 h-4" />
             </button>
@@ -466,6 +479,7 @@ function LibroProWorkspace() {
           })}
         </div>
       </nav>
+      <OfflineIndicator />
     </div>
   );
 }

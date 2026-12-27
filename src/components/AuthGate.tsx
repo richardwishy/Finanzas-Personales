@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { signInWithPopup } from 'firebase/auth';
 import { BarChart3, FileSpreadsheet, Moon, ShieldCheck, Smartphone, Sun } from 'lucide-react';
 import { auth, googleProvider } from '../lib/firebase';
+import { OfflineIndicator } from './OfflineIndicator';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface AuthGateProps {
   isDark: boolean;
@@ -50,10 +52,11 @@ export function AuthGate({ isDark, onToggleTheme }: AuthGateProps) {
         <span className="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100 font-display">
           Finanzas Personales
         </span>
-        <div className="flex items-center gap-4">
-          <span className="hidden sm:inline text-xs text-slate-500 dark:text-slate-400">
+        <div className="flex items-center gap-2.5 sm:gap-3">
+          <span className="hidden md:inline text-xs text-slate-500 dark:text-slate-400">
             Registro General · COP · Excel
           </span>
+          <PWAInstallButton variant="header" />
           <button
             type="button"
             onClick={onToggleTheme}
@@ -161,6 +164,7 @@ export function AuthGate({ isDark, onToggleTheme }: AuthGateProps) {
       <footer className="max-w-6xl w-full mx-auto text-xs text-slate-400 dark:text-slate-500">
         Finanzas Personales · Sincronización en la nube y exportación Excel
       </footer>
+      <OfflineIndicator />
     </div>
   );
 }
