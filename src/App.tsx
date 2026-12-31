@@ -57,7 +57,6 @@ import type {
   TransactionInput,
   UserPreferences,
 } from './types/finance';
-import { exportTransactionsToExcel } from './utils/excel';
 import { applyTransactionFilters } from './utils/format';
 
 const INITIAL_FILTERS: FilterState = {
@@ -108,6 +107,10 @@ function LibroProWorkspace() {
       metaTheme.setAttribute('content', isDark ? '#0f172a' : '#ffffff');
     }
   }, [isDark]);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+  }, [activeTab]);
 
   const toggleTheme = () => {
     setIsDark((prev) => {
@@ -221,12 +224,10 @@ function LibroProWorkspace() {
     await deleteTransaction(user.uid, txId);
   };
 
-  const handleQuickExport = () => {
-    exportTransactionsToExcel(
-      filteredTransactions,
-      customFields,
-      'Finanzas_Personales_Registro_General'
-    );
+  const handleTabSelect = (tab: AppTab) => {
+    if (tab !== 'register') setEditingTx(null);
+    setActiveTab(tab);
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
   };
 
   const navItems: { id: AppTab; label: string; shortLabel: string; icon: typeof BarChart3 }[] = [
@@ -273,10 +274,7 @@ function LibroProWorkspace() {
               <button
                 key={item.id}
                 type="button"
-                onClick={() => {
-                  if (item.id !== 'register') setEditingTx(null);
-                  setActiveTab(item.id);
-                }}
+                onClick={() => handleTabSelect(item.id)}
                 className={`w-full min-h-[44px] px-3.5 py-2.5 rounded-xl text-sm font-medium flex items-center gap-3 transition-colors whitespace-nowrap ${
                   active
                     ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900'
@@ -336,20 +334,18 @@ function LibroProWorkspace() {
             >
               {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
-            <button
-              type="button"
-              onClick={() => {
-                if (activeTab === 'register') {
-                  handleQuickExport();
-                } else {
+            {activeTab !== 'register' && (
+              <button
+                type="button"
+                onClick={() => {
                   setEditingTx(null);
-                  setActiveTab('register');
-                }
-              }}
-              className="min-h-[36px] lg:min-h-[40px] px-3 sm:px-3.5 py-1.5 bg-slate-900 text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white text-xs font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0"
-            >
-              {activeTab === 'register' ? 'Exportar Excel' : '+ Registrar'}
-            </button>
+                  handleTabSelect('register');
+                }}
+                className="min-h-[36px] lg:min-h-[40px] px-3 sm:px-3.5 py-1.5 bg-slate-900 text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white text-xs font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0"
+              >
+                + Registrar
+              </button>
+            )}
             <button
               type="button"
               onClick={() => void signOut(auth)}
@@ -381,9 +377,8 @@ function LibroProWorkspace() {
               loading={dataLoading}
               onQuickRegister={() => {
                 setEditingTx(null);
-                setActiveTab('register');
+                handleTabSelect('register');
               }}
-              onExportExcel={handleQuickExport}
             />
           )}
 
@@ -462,10 +457,7 @@ function LibroProWorkspace() {
               <button
                 key={item.id}
                 type="button"
-                onClick={() => {
-                  if (item.id !== 'register') setEditingTx(null);
-                  setActiveTab(item.id);
-                }}
+                onClick={() => handleTabSelect(item.id)}
                 className={`min-h-[44px] flex flex-col items-center justify-center gap-0.5 transition-colors ${
                   active
                     ? 'text-slate-900 dark:text-slate-100 font-semibold'

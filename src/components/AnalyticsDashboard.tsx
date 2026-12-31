@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowDownLeft, ArrowUpRight, Download, Layers, Plus, Wallet } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, Layers, Plus, Wallet } from 'lucide-react';
 import { MONTHS } from '../constants/validation';
 import type { Transaction, TransactionType } from '../types/finance';
 import { formatCOP } from '../utils/format';
@@ -9,7 +9,6 @@ interface AnalyticsDashboardProps {
   allTransactionsCount: number;
   loading: boolean;
   onQuickRegister: () => void;
-  onExportExcel: () => void;
 }
 
 const CHART_PALETTE = [
@@ -28,7 +27,6 @@ export function AnalyticsDashboard({
   allTransactionsCount,
   loading,
   onQuickRegister,
-  onExportExcel,
 }: AnalyticsDashboardProps) {
   const [breakdownType, setBreakdownType] = useState<TransactionType>('salida');
   const [activeBucketIdx, setActiveBucketIdx] = useState<number | null>(null);
@@ -145,8 +143,8 @@ export function AnalyticsDashboard({
             Tu tablero de estadísticas está listo
           </h2>
           <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-            Registra tu primera entrada o salida en COP desde el celular o importa un Excel
-            existente para ver gráficos, balances y el libro general acumulado.
+            Registra tu primera entrada o salida en COP desde el celular para ver gráficos, balances
+            y el resumen de tus finanzas.
           </p>
         </div>
         <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
@@ -442,27 +440,6 @@ export function AnalyticsDashboard({
             </div>
           )}
         </div>
-      </div>
-
-      {/* Direct Excel Export Banner */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
-            Respaldo general en Excel
-          </h3>
-          <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-            Descarga tu registro general en formato <span className="font-mono">.xlsx</span> en COP
-            con hojas separadas de entradas, salidas, estadísticas y saldo acumulado.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={onExportExcel}
-          className="min-h-[44px] px-5 py-2.5 bg-slate-900 text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white text-sm font-medium rounded-xl transition-colors flex items-center justify-center gap-2 shrink-0 whitespace-nowrap"
-        >
-          <Download className="w-4 h-4" />
-          <span>Descargar Excel ahora</span>
-        </button>
       </div>
     </div>
   );

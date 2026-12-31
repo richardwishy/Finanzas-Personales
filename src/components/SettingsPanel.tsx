@@ -112,11 +112,11 @@ export function SettingsPanel({
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 space-y-5">
         <div>
           <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
-            Campos personalizados del formulario y Excel
+            Campos personalizados del formulario
           </h2>
           <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
             Agrega columnas específicas que necesites capturar en tus entradas o salidas.
-            Aparecerán automáticamente en el formulario móvil y en el Excel exportado.
+            Aparecerán automáticamente en tus registros.
           </p>
         </div>
 

@@ -155,7 +155,7 @@ export function TransactionForm({
             {editingTransaction ? 'Editar movimiento' : 'Registrar movimiento'}
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Valores en pesos colombianos (COP) · Sincronizado para exportar a Excel
+            Valores en pesos colombianos (COP)
           </p>
         </div>
 

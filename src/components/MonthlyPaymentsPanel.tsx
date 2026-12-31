@@ -4,7 +4,6 @@ import {
   Check,
   ChevronDown,
   ChevronUp,
-  Download,
   Pencil,
   Plus,
   Sparkles,
@@ -13,7 +12,6 @@ import {
 } from 'lucide-react';
 import { MONTHLY_ITEM_DESC_MAX_LEN, MONTHS } from '../constants/validation';
 import type { MonthCode, MonthlyPaymentInput, MonthlyPaymentItem } from '../types/finance';
-import { exportMonthlyPaymentsToExcel } from '../utils/excel';
 import { formatCOP, formatThousandsInput, parseThousandsInput } from '../utils/format';
 
 interface MonthlyPaymentsPanelProps {
@@ -180,12 +178,6 @@ export function MonthlyPaymentsPanel({
     }
   };
 
-  const handleExport = () => {
-    const filename = exportMonthlyPaymentsToExcel(yearItems, selectedYear);
-    setStatusNotice(`Excel generado: ${filename}`);
-    setTimeout(() => setStatusNotice(null), 3200);
-  };
-
   const focusMonthLabel = MONTHS.find((m) => m.code === focusMonth)?.name || 'Mes';
   const yearOptions = [currentYear - 1, currentYear, currentYear + 1];
 
@@ -247,17 +239,6 @@ export function MonthlyPaymentsPanel({
               <Plus className="w-4 h-4" />
               <span>Agregar categoría</span>
             </button>
-
-            {yearItems.length > 0 && (
-              <button
-                type="button"
-                onClick={handleExport}
-                className="min-h-[42px] px-3.5 py-2 bg-white dark:bg-slate-950 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium rounded-xl transition-colors flex items-center gap-1.5 whitespace-nowrap"
-              >
-                <Download className="w-4 h-4" />
-                <span>Excel</span>
-              </button>
-            )}
           </div>
         </div>
 
@@ -308,84 +289,122 @@ export function MonthlyPaymentsPanel({
         </div>
       )}
 
-      {/* Add / Edit Inline Form */}
+      {/* Add / Edit Modal Dialog (works seamlessly from anywhere on mobile and desktop) */}
       {showForm && (
-        <form
-          onSubmit={handleSubmit}
-          className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4"
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="monthly-form-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4"
+          onClick={() => {
+            setShowForm(false);
+            setEditingItem(null);
+            setErrorMsg(null);
+          }}
         >
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-              {editingItem ? 'Editar pago mensual' : 'Nuevo pago mensual'}
-            </h3>
-            <button
-              type="button"
-              onClick={() => {
-                setShowForm(false);
-                setEditingItem(null);
-              }}
-              aria-label="Cerrar formulario"
-              className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
-            <div className="sm:col-span-6">
-              <label
-                htmlFor="monthly-desc"
-                className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1"
+          <form
+            onSubmit={handleSubmit}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-4 shadow-xl"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h3
+                id="monthly-form-title"
+                className="text-base font-semibold text-slate-900 dark:text-slate-100"
               >
-                Descripción *
-              </label>
-              <input
-                id="monthly-desc"
-                type="text"
-                required
-                maxLength={MONTHLY_ITEM_DESC_MAX_LEN}
-                placeholder="Ej. Apartamento, Mercado, Recibo Emcali"
-                value={desc}
-                onChange={(e) => setDesc(e.target.value)}
-                className="w-full min-h-[44px] px-3.5 py-2 text-sm text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 rounded-xl"
-              />
+                {editingItem ? 'Editar pago mensual' : 'Nuevo pago mensual'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowForm(false);
+                  setEditingItem(null);
+                  setErrorMsg(null);
+                }}
+                aria-label="Cerrar formulario"
+                className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-lg"
+              >
+                <X className="w-4 h-4" />
+              </button>
             </div>
 
-            <div className="sm:col-span-4">
-              <label
-                htmlFor="monthly-amount"
-                className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1"
+            {errorMsg && (
+              <div
+                role="alert"
+                className="p-3 rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800/60 text-xs font-medium text-red-700 dark:text-red-300"
               >
-                Valor mensual (COP) *
-              </label>
-              <div className="relative flex items-center">
-                <span className="absolute left-3.5 text-sm font-mono text-slate-400 pointer-events-none">
-                  $
-                </span>
+                {errorMsg}
+              </div>
+            )}
+
+            <div className="space-y-3">
+              <div>
+                <label
+                  htmlFor="monthly-desc"
+                  className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1"
+                >
+                  Descripción *
+                </label>
                 <input
-                  id="monthly-amount"
+                  id="monthly-desc"
                   type="text"
-                  inputMode="numeric"
                   required
-                  placeholder="0"
-                  value={amountDisplay}
-                  onChange={(e) => setAmountDisplay(formatThousandsInput(e.target.value))}
-                  className="w-full min-h-[44px] pl-8 pr-3.5 py-2 text-sm font-mono font-semibold tabular-nums text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 rounded-xl"
+                  autoFocus
+                  maxLength={MONTHLY_ITEM_DESC_MAX_LEN}
+                  placeholder="Ej. Apartamento, Mercado, Recibo Emcali"
+                  value={desc}
+                  onChange={(e) => setDesc(e.target.value)}
+                  className="w-full min-h-[44px] px-3.5 py-2 text-sm text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 rounded-xl"
                 />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="monthly-amount"
+                  className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1"
+                >
+                  Valor mensual (COP) *
+                </label>
+                <div className="relative flex items-center">
+                  <span className="absolute left-3.5 text-sm font-mono text-slate-400 pointer-events-none">
+                    $
+                  </span>
+                  <input
+                    id="monthly-amount"
+                    type="text"
+                    inputMode="numeric"
+                    required
+                    placeholder="0"
+                    value={amountDisplay}
+                    onChange={(e) => setAmountDisplay(formatThousandsInput(e.target.value))}
+                    className="w-full min-h-[44px] pl-8 pr-3.5 py-2 text-sm font-mono font-semibold tabular-nums text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 rounded-xl"
+                  />
+                </div>
               </div>
             </div>
 
-            <div className="sm:col-span-2">
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowForm(false);
+                  setEditingItem(null);
+                  setErrorMsg(null);
+                }}
+                className="min-h-[44px] px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl transition-colors"
+              >
+                Cancelar
+              </button>
               <button
                 type="submit"
                 disabled={saving}
-                className="w-full min-h-[44px] px-4 py-2 bg-slate-900 text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white text-xs font-semibold rounded-xl transition-colors disabled:opacity-60"
+                className="min-h-[44px] px-5 py-2 bg-slate-900 text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white text-xs font-semibold rounded-xl transition-colors disabled:opacity-60"
               >
-                {saving ? 'Guardando...' : editingItem ? 'Guardar' : 'Añadir'}
+                {saving ? 'Guardando...' : editingItem ? 'Guardar cambios' : 'Añadir'}
               </button>
             </div>
-          </div>
-        </form>
+          </form>
+        </div>
       )}
 
       {/* Empty State */}
