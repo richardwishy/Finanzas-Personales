@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import {
   BarChart3,
@@ -28,6 +28,7 @@ import {
   DEFAULT_INCOME_CATEGORIES,
   DEFAULT_PAYMENT_METHODS,
 } from './constants/validation';
+import { useSwipeTabs } from './hooks/useSwipeTabs';
 import { auth } from './lib/firebase';
 import {
   batchImportTransactions,
@@ -111,6 +112,14 @@ function LibroProWorkspace() {
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
   }, [activeTab]);
+
+  const handleTabSelect = useCallback((tab: AppTab) => {
+    if (tab !== 'register') setEditingTx(null);
+    setActiveTab(tab);
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+  }, []);
+
+  const { swipeHandlers, dragOffset } = useSwipeTabs(activeTab, handleTabSelect);
 
   const toggleTheme = () => {
     setIsDark((prev) => {
@@ -224,12 +233,6 @@ function LibroProWorkspace() {
     await deleteTransaction(user.uid, txId);
   };
 
-  const handleTabSelect = (tab: AppTab) => {
-    if (tab !== 'register') setEditingTx(null);
-    setActiveTab(tab);
-    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
-  };
-
   const navItems: { id: AppTab; label: string; shortLabel: string; icon: typeof BarChart3 }[] = [
     { id: 'dashboard', label: 'Estadísticas', shortLabel: 'Resumen', icon: BarChart3 },
     { id: 'register', label: 'Registrar', shortLabel: 'Registrar', icon: PlusCircle },
@@ -249,7 +252,7 @@ function LibroProWorkspace() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col lg:flex-row">
+    <div className="min-h-screen overflow-x-clip bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col lg:flex-row">
       {/* Desktop Sidebar (>= lg) */}
       <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 z-30">
         <div className="h-14 px-6 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
@@ -357,8 +360,16 @@ function LibroProWorkspace() {
           </div>
         </header>
 
-        {/* Scrollable Workspace */}
-        <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 pb-24 lg:pb-10 space-y-5">
+        {/* Scrollable Workspace (supports horizontal swipe between tabs on mobile) */}
+        <main
+          {...swipeHandlers}
+          style={
+            dragOffset !== 0
+              ? { transform: `translateX(${dragOffset}px)`, transition: 'none' }
+              : undefined
+          }
+          className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 pb-24 lg:pb-10 space-y-5"
+        >
           {(activeTab === 'dashboard' || activeTab === 'ledger' || activeTab === 'excel') && (
             <FilterBar
               filters={filters}
